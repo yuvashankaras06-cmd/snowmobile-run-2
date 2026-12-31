@@ -67,6 +67,10 @@
   window.addEventListener("keyup", (e) => {
     keys.delete(e.key.toLowerCase());
   });
+  window.addEventListener("blur", () => {
+    keys.clear();
+    pointer.active = false;
+  });
 
   // Single-screen closed circuit waypoints (960x540)
   const trackPoints = [
@@ -196,11 +200,26 @@
     state.elapsed += dt;
     const v = state.vehicle;
 
-    const throttle = (keys.has("w") || keys.has("arrowup")) ? 1 : 0;
-    const brake = (keys.has("s") || keys.has("arrowdown")) ? 1 : 0;
-    const steerLeft = (keys.has("a") || keys.has("arrowleft")) ? 1 : 0;
-    const steerRight = (keys.has("d") || keys.has("arrowright")) ? 1 : 0;
-    const feather = keys.has(" ");
+    // Unified actions from keyboard + pointer
+    const actions = {
+      throttle: (keys.has("w") || keys.has("arrowup")) ? 1 : 0,
+      brake: (keys.has("s") || keys.has("arrowdown")) ? 1 : 0,
+      steerLeft: (keys.has("a") || keys.has("arrowleft")) ? 1 : 0,
+      steerRight: (keys.has("d") || keys.has("arrowright")) ? 1 : 0,
+      feather: keys.has(" ")
+    };
+
+    if (pointer.active) {
+      const targetAngle = Math.atan2(pointer.y - v.y, pointer.x - v.x);
+      let diff = targetAngle - v.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      actions.throttle = 1;
+      if (diff < -0.12) actions.steerLeft = 1;
+      else if (diff > 0.12) actions.steerRight = 1;
+    }
+
+    const { throttle, brake, steerLeft, steerRight, feather } = actions;
 
     const onTrack = isOnTrack(v.x, v.y);
     const onIce = isOnIce(v.x, v.y);
@@ -231,7 +250,8 @@
     const forwardSpeed = v.vx * fx + v.vy * fy;
     const lateralSpeed = v.vx * -fy + v.vy * fx;
 
-    const lateralDamping = onIce ? 0.985 : (0.86 + 0.1 * (1 - gripFactor));
+    // Reduce lateral grip on loose snow (!onTrack) and ice; recover on compacted snow
+    const lateralDamping = onIce ? 0.988 : (!onTrack ? 0.965 : (0.85 + 0.1 * (1 - gripFactor)));
     const newLateral = lateralSpeed * Math.pow(lateralDamping, dt * 60);
 
     const drag = onTrack ? (feather ? 0.982 : 0.988) : 0.955;
@@ -485,6 +505,15 @@
     // Canopy / visor
     ctx.fillStyle = "#e0f2fe";
     ctx.fillRect(0, -5, 9, 10);
+
+    // Compacted snow traction recovery indicator
+    if (state.running && isOnTrack(v.x, v.y) && !isOnIce(v.x, v.y) && v.traction < 98) {
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
