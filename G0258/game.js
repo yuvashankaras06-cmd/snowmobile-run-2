@@ -564,6 +564,24 @@
 
     // Level 2 dual simultaneous targets & dynamic hazards
     if (state.level === 2) {
+      // Overlap window status pill for dual targets
+      const aHit = dualTargets[0].hit;
+      const bHit = dualTargets[1].hit;
+      const dualLabel = (aHit && bHit)
+        ? "TARGETS A & B: SYNCED"
+        : `TARGETS: A[${aHit ? "OK" : "--"}] B[${bHit ? "OK" : "--"}]`;
+      ctx.save();
+      ctx.fillStyle = (aHit && bHit) ? "rgba(22, 163, 74, 0.88)" : "rgba(15, 23, 42, 0.86)";
+      ctx.beginPath();
+      ctx.roundRect(16, 14, 210, 28, 7);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(dualLabel, 121, 28);
+      ctx.restore();
+
       for (const t of dualTargets) {
         ctx.save();
         ctx.translate(t.x, t.y);
