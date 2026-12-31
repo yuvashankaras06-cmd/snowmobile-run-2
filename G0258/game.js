@@ -5,6 +5,7 @@
   const startBtn = document.getElementById("start-btn");
   const nextBtn = document.getElementById("next-btn");
   const retryBtn = document.getElementById("retry-btn");
+  const muteBtn = document.getElementById("mute-btn");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
   const overlayDesc = document.getElementById("overlay-desc");
@@ -19,6 +20,53 @@
   const TOTAL_LAPS = 3;
   const VEHICLE_BOUNDS = { halfW: 14, halfH: 9 };
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let audioCtx = null;
+  let isMuted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playCue(type) {
+    if (isMuted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const playTone = (freqStart, freqEnd, dur, wave, startOffset = 0, gainVal = 0.08) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freqStart, now + startOffset);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + dur);
+      gain.gain.setValueAtTime(gainVal, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + dur);
+    };
+
+    if (type === "valid") {
+      playTone(520, 780, 0.12, "triangle");
+    } else if (type === "warning") {
+      playTone(180, 120, 0.15, "sawtooth", 0, 0.07);
+    } else if (type === "complete") {
+      playTone(523, 523, 0.1, "triangle", 0);
+      playTone(659, 659, 0.1, "triangle", 0.09);
+      playTone(784, 784, 0.16, "triangle", 0.18);
+    }
+  }
+
+  muteBtn.addEventListener("click", () => {
+    ensureAudio();
+    isMuted = !isMuted;
+    muteBtn.textContent = isMuted ? "SOUND: OFF" : "SOUND: ON";
+  });
 
   function circleIntersectsSprite(cx, cy, r, vx, vy) {
     const closestX = Math.max(vx - VEHICLE_BOUNDS.halfW, Math.min(cx, vx + VEHICLE_BOUNDS.halfW));
@@ -197,9 +245,9 @@
     startLevel(state.level);
   }
 
-  startBtn.addEventListener("click", () => startLevel(state.level));
-  nextBtn.addEventListener("click", () => startLevel(2));
-  retryBtn.addEventListener("click", resetGame);
+  startBtn.addEventListener("click", () => { ensureAudio(); startLevel(state.level); });
+  nextBtn.addEventListener("click", () => { ensureAudio(); startLevel(2); });
+  retryBtn.addEventListener("click", () => { ensureAudio(); resetGame(); });
 
   function distToSegment(px, py, ax, ay, bx, by) {
     const dx = bx - ax;
@@ -343,6 +391,7 @@
         v.vy *= 0.45;
         v.traction = Math.max(12, v.traction - 14);
         state.feedback.invalidShake = 1;
+        playCue("warning");
       }
     }
 
@@ -361,6 +410,7 @@
         gate.state = "completed";
         v.traction = Math.min(100, v.traction + 22);
         state.feedback.successPulse = 1;
+        playCue("valid");
       }
     }
 
@@ -398,6 +448,7 @@
             startBtn.textContent = "RACE AGAIN";
             if (state.level === 1) nextBtn.classList.remove("hidden");
             else nextBtn.classList.add("hidden");
+            playCue("complete");
           } else {
             const aState = dualTargets[0].hit ? "OK" : "MISSING";
             const bState = dualTargets[1].hit ? "OK" : "MISSING";
