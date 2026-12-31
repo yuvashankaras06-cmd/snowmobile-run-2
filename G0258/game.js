@@ -121,6 +121,12 @@
     vx: -8 + Math.random() * 16
   }));
 
+  // Separate Level 2 constraint: dual targets required + tighter precision traction drain
+  const level2Constraint = {
+    requireDualTargets: true,
+    precisionGripPenalty: 1.35
+  };
+
   // Dynamic hazards & dual simultaneous targets for Level 2
   const dynamicHazards = [
     { x: 480, y: 110, baseX: 480, baseY: 110, dx: 0, dy: 34, speed: 2.2, r: 16, phase: 0 },
@@ -263,9 +269,10 @@
     const speed = Math.hypot(v.vx, v.vy);
 
     let tractionDelta = 24 * dt;
-    if (onIce) tractionDelta -= 58 * dt;
-    if (!onTrack) tractionDelta -= 32 * dt;
-    if (Math.abs(steerInput) > 0 && speed > 130) tractionDelta -= 22 * dt;
+    const penaltyScale = state.level === 2 ? level2Constraint.precisionGripPenalty : 1;
+    if (onIce) tractionDelta -= 58 * penaltyScale * dt;
+    if (!onTrack) tractionDelta -= 32 * penaltyScale * dt;
+    if (Math.abs(steerInput) > 0 && speed > 130) tractionDelta -= 22 * penaltyScale * dt;
     if (feather && speed > 30) tractionDelta += 26 * dt;
 
     v.traction = Math.max(12, Math.min(100, v.traction + tractionDelta));
@@ -372,7 +379,8 @@
     if (Math.hypot(v.x - cp.x, v.y - cp.y) < 64) {
       state.nextCheckpoint = (state.nextCheckpoint + 1) % trackPoints.length;
       if (state.nextCheckpoint === 1) {
-        if (state.lap >= TOTAL_LAPS) {
+        const dualOk = state.level !== 2 || !level2Constraint.requireDualTargets || dualTargets.every((t) => t.hit);
+        if (state.lap >= TOTAL_LAPS && dualOk) {
           state.running = false;
           state.finished = true;
           overlayTitle.textContent = state.level === 1 ? "LEVEL 1 COMPLETE!" : "LEVEL 2 COMPLETE!";
