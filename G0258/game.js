@@ -16,6 +16,13 @@
   const W = canvas.width;
   const H = canvas.height;
   const TOTAL_LAPS = 3;
+  const VEHICLE_BOUNDS = { halfW: 14, halfH: 9 };
+
+  function circleIntersectsSprite(cx, cy, r, vx, vy) {
+    const closestX = Math.max(vx - VEHICLE_BOUNDS.halfW, Math.min(cx, vx + VEHICLE_BOUNDS.halfW));
+    const closestY = Math.max(vy - VEHICLE_BOUNDS.halfH, Math.min(cy, vy + VEHICLE_BOUNDS.halfH));
+    return Math.hypot(cx - closestX, cy - closestY) <= r;
+  }
 
   function getCanvasPoint(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -295,9 +302,9 @@
       t.alpha *= Math.pow(0.985, dt * 60);
     }
 
-    // Interactive traction gates: idle -> completed (+traction)
+    // Interactive traction gates: exact state check prevents double credit
     for (const gate of tractionGates) {
-      if (gate.state !== "completed" && Math.hypot(v.x - gate.x, v.y - gate.y) <= gate.shape.r + 12) {
+      if ((gate.state === "idle" || gate.state === "selected") && circleIntersectsSprite(gate.x, gate.y, gate.shape.r, v.x, v.y)) {
         gate.state = "completed";
         v.traction = Math.min(100, v.traction + 22);
       }
