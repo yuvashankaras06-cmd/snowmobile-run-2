@@ -332,8 +332,11 @@
   }
 
   function updateHud() {
+    if (state.finished) return;
     const speed = Math.round(Math.hypot(state.vehicle.vx, state.vehicle.vy) * 0.45);
-    lapValue.textContent = `${state.lap} / ${TOTAL_LAPS}`;
+    const cpDone = state.nextCheckpoint === 0 ? trackPoints.length - 1 : state.nextCheckpoint - 1;
+    const totalProgress = Math.round((((state.lap - 1) * trackPoints.length + cpDone) / (TOTAL_LAPS * trackPoints.length)) * 100);
+    lapValue.textContent = state.step1Done ? `${state.lap} / ${TOTAL_LAPS} (${totalProgress}%)` : "STEP 1 / 2";
     timeValue.textContent = `${state.elapsed.toFixed(1)}s`;
     speedValue.textContent = `${speed} km/h`;
     tractionFill.style.width = `${Math.round(state.vehicle.traction)}%`;
