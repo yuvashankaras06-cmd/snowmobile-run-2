@@ -237,7 +237,7 @@
       if (f.x > W) f.x = 0;
     }
 
-    if (!state.running) return;
+    if (!state.running || state.finished) return;
 
     state.elapsed += dt;
     const v = state.vehicle;
@@ -382,15 +382,26 @@
       state.nextCheckpoint = (state.nextCheckpoint + 1) % trackPoints.length;
       if (state.nextCheckpoint === 1) {
         const dualOk = state.level !== 2 || !level2Constraint.requireDualTargets || dualTargets.every((t) => t.hit);
-        if (state.lap >= TOTAL_LAPS && dualOk) {
+        if (state.lap >= TOTAL_LAPS) {
           state.running = false;
           state.finished = true;
-          overlayTitle.textContent = state.level === 1 ? "LEVEL 1 COMPLETE!" : "LEVEL 2 COMPLETE!";
-          overlayDesc.textContent = `Finished 3 laps in ${state.elapsed.toFixed(1)}s. Ready for another run?`;
-          startBtn.textContent = "RACE AGAIN";
-          if (state.level === 1) nextBtn.classList.remove("hidden");
-          else nextBtn.classList.add("hidden");
+          if (dualOk) {
+            overlayTitle.textContent = state.level === 1 ? "LEVEL 1 COMPLETE!" : "LEVEL 2 COMPLETE!";
+            overlayDesc.textContent = `Finished 3 laps in ${state.elapsed.toFixed(1)}s. Ready for another run?`;
+            startBtn.textContent = "RACE AGAIN";
+            if (state.level === 1) nextBtn.classList.remove("hidden");
+            else nextBtn.classList.add("hidden");
+          } else {
+            const aState = dualTargets[0].hit ? "OK" : "MISSING";
+            const bState = dualTargets[1].hit ? "OK" : "MISSING";
+            overlayTitle.textContent = "LEVEL 2 FAILED!";
+            overlayDesc.textContent = `Crossed finish without both dual targets (T-A: ${aState}, T-B: ${bState}). Press R or Retry.`;
+            startBtn.textContent = "RETRY";
+            nextBtn.classList.add("hidden");
+          }
           overlay.classList.remove("hidden");
+          updateHud();
+          return;
         } else {
           state.lap += 1;
         }
