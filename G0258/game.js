@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
 
   const startBtn = document.getElementById("start-btn");
+  const nextBtn = document.getElementById("next-btn");
   const retryBtn = document.getElementById("retry-btn");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
@@ -120,7 +121,19 @@
     vx: -8 + Math.random() * 16
   }));
 
+  // Dynamic hazards & dual simultaneous targets for Level 2
+  const dynamicHazards = [
+    { x: 480, y: 110, baseX: 480, baseY: 110, dx: 0, dy: 34, speed: 2.2, r: 16, phase: 0 },
+    { x: 480, y: 440, baseX: 480, baseY: 440, dx: 0, dy: 36, speed: 2.5, r: 16, phase: 1.6 }
+  ];
+
+  const dualTargets = [
+    { id: "A", x: 310, y: 108, r: 20, hit: false },
+    { id: "B", x: 650, y: 445, r: 20, hit: false }
+  ];
+
   const state = {
+    level: 1,
     running: false,
     finished: false,
     elapsed: 0,
@@ -139,19 +152,23 @@
     }
   };
 
-  function resetGame() {
+  function startLevel(levelNum) {
+    state.level = levelNum;
     state.running = true;
     state.finished = false;
     state.elapsed = 0;
     state.lap = 1;
     state.nextCheckpoint = 1;
-    state.step1Done = false;
+    state.step1Done = levelNum === 2;
     state.tracks = [];
+    keys.clear();
+    pointer.active = false;
     for (const gate of tractionGates) {
       gate.x = gate.resetValue.x;
       gate.y = gate.resetValue.y;
       gate.state = gate.resetValue.state;
     }
+    for (const t of dualTargets) t.hit = false;
     state.vehicle = {
       x: trackPoints[0].x,
       y: trackPoints[0].y,
@@ -160,11 +177,17 @@
       angle: 0,
       traction: 100
     };
+    nextBtn.classList.add("hidden");
     overlay.classList.add("hidden");
     updateHud();
   }
 
-  startBtn.addEventListener("click", resetGame);
+  function resetGame() {
+    startLevel(state.level);
+  }
+
+  startBtn.addEventListener("click", () => startLevel(state.level));
+  nextBtn.addEventListener("click", () => startLevel(2));
   retryBtn.addEventListener("click", resetGame);
 
   function distToSegment(px, py, ax, ay, bx, by) {
@@ -325,6 +348,25 @@
       }
     }
 
+    // Level 2 dynamic hazards & dual simultaneous targets
+    if (state.level === 2) {
+      for (const h of dynamicHazards) {
+        h.x = h.baseX + Math.sin(state.elapsed * h.speed + h.phase) * h.dx;
+        h.y = h.baseY + Math.sin(state.elapsed * h.speed + h.phase) * h.dy;
+        if (circleIntersectsSprite(h.x, h.y, h.r, v.x, v.y)) {
+          v.vx *= 0.4;
+          v.vy *= 0.4;
+          v.traction = Math.max(12, v.traction - 18 * dt * 10);
+        }
+      }
+      for (const t of dualTargets) {
+        if (!t.hit && circleIntersectsSprite(t.x, t.y, t.r, v.x, v.y)) {
+          t.hit = true;
+          v.traction = Math.min(100, v.traction + 15);
+        }
+      }
+    }
+
     // Checkpoints & lap progression
     const cp = trackPoints[state.nextCheckpoint];
     if (Math.hypot(v.x - cp.x, v.y - cp.y) < 64) {
@@ -333,9 +375,11 @@
         if (state.lap >= TOTAL_LAPS) {
           state.running = false;
           state.finished = true;
-          overlayTitle.textContent = "RACE COMPLETE!";
+          overlayTitle.textContent = state.level === 1 ? "LEVEL 1 COMPLETE!" : "LEVEL 2 COMPLETE!";
           overlayDesc.textContent = `Finished 3 laps in ${state.elapsed.toFixed(1)}s. Ready for another run?`;
           startBtn.textContent = "RACE AGAIN";
+          if (state.level === 1) nextBtn.classList.remove("hidden");
+          else nextBtn.classList.add("hidden");
           overlay.classList.remove("hidden");
         } else {
           state.lap += 1;
@@ -508,6 +552,39 @@
       ctx.textBaseline = "middle";
       ctx.fillText(gate.state === "completed" ? "OK" : "+GRIP", 0, 0);
       ctx.restore();
+    }
+
+    // Level 2 dual simultaneous targets & dynamic hazards
+    if (state.level === 2) {
+      for (const t of dualTargets) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.strokeStyle = t.hit ? "#16a34a" : "#e11d48";
+        ctx.fillStyle = t.hit ? "rgba(74, 222, 128, 0.3)" : "rgba(244, 63, 94, 0.25)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(t.hit ? "OK" : `T-${t.id}`, 0, 0);
+        ctx.restore();
+      }
+      for (const h of dynamicHazards) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fef2f2";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Start/finish line
