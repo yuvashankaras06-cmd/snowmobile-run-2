@@ -18,6 +18,7 @@
   const H = canvas.height;
   const TOTAL_LAPS = 3;
   const VEHICLE_BOUNDS = { halfW: 14, halfH: 9 };
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function circleIntersectsSprite(cx, cy, r, vx, vy) {
     const closestX = Math.max(vx - VEHICLE_BOUNDS.halfW, Math.min(cx, vx + VEHICLE_BOUNDS.halfW));
@@ -150,6 +151,7 @@
     step1Done: false,
     lastTime: 0,
     tracks: [],
+    feedback: { successPulse: 0, invalidShake: 0 },
     vehicle: {
       x: 180,
       y: 112,
@@ -169,6 +171,7 @@
     state.nextCheckpoint = 1;
     state.step1Done = levelNum === 2;
     state.tracks = [];
+    state.feedback = { successPulse: 0, invalidShake: 0 };
     keys.clear();
     pointer.active = false;
     for (const gate of tractionGates) {
@@ -240,6 +243,8 @@
     if (!state.running || state.finished) return;
 
     state.elapsed += dt;
+    state.feedback.successPulse = Math.max(0, state.feedback.successPulse - dt * 2.5);
+    state.feedback.invalidShake = Math.max(0, state.feedback.invalidShake - dt * 3.2);
     const v = state.vehicle;
 
     // Unified actions from keyboard + pointer
@@ -337,6 +342,7 @@
         v.vx *= 0.45;
         v.vy *= 0.45;
         v.traction = Math.max(12, v.traction - 14);
+        state.feedback.invalidShake = 1;
       }
     }
 
@@ -354,6 +360,7 @@
       if ((gate.state === "idle" || gate.state === "selected") && circleIntersectsSprite(gate.x, gate.y, gate.shape.r, v.x, v.y)) {
         gate.state = "completed";
         v.traction = Math.min(100, v.traction + 22);
+        state.feedback.successPulse = 1;
       }
     }
 
@@ -648,8 +655,11 @@
     }
 
     const v = state.vehicle;
+    const shakeX = (!prefersReducedMotion && state.feedback.invalidShake > 0)
+      ? Math.sin(state.elapsed * 55) * 3.5 * state.feedback.invalidShake
+      : 0;
     ctx.save();
-    ctx.translate(v.x, v.y);
+    ctx.translate(v.x + shakeX, v.y);
     ctx.rotate(v.angle);
 
     // Snowmobile skis
@@ -667,12 +677,22 @@
     ctx.fillStyle = "#e0f2fe";
     ctx.fillRect(0, -5, 9, 10);
 
-    // Compacted snow traction recovery indicator
-    if (state.running && isOnTrack(v.x, v.y) && !isOnIce(v.x, v.y) && v.traction < 98) {
-      ctx.strokeStyle = "rgba(74, 222, 128, 0.85)";
-      ctx.lineWidth = 2;
+    // Success outline (compacted snow recovery or gate/target completion)
+    if (state.running && (state.feedback.successPulse > 0 || (isOnTrack(v.x, v.y) && !isOnIce(v.x, v.y) && v.traction < 98))) {
+      const pulse = prefersReducedMotion ? 1 : (1 + state.feedback.successPulse * 4);
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.9)";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.roundRect(-16 - pulse * 0.5, -11 - pulse * 0.5, 32 + pulse, 22 + pulse, 7);
+      ctx.stroke();
+    }
+
+    // Invalid-action cue (collision or loose-snow/ice slip)
+    if (state.running && (state.feedback.invalidShake > 0 || !isOnTrack(v.x, v.y) || isOnIce(v.x, v.y))) {
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.92)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-17, -12, 34, 24, 7);
       ctx.stroke();
     }
 
