@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0258 — Snow Tread Racer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud-bar">
+      <div class="hud-item">
+        <span class="label">LAP</span>
+        <span id="lap-value" class="value">1 / 3</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">TIME</span>
+        <span id="time-value" class="value">0.0s</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">SPEED</span>
+        <span id="speed-value" class="value">0 km/h</span>
+      </div>
+      <div class="hud-item traction-wrap">
+        <span class="label">TRACTION</span>
+        <div class="traction-bar">
+          <div id="traction-fill" class="traction-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="canvas-wrap">
+      <canvas id="game-canvas" width="960" height="580"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">G0258 • SINGLE-SCREEN SNOW RACER</p>
+          <h1 id="overlay-title">SNOW TREAD</h1>
+          <p id="overlay-desc" class="desc">
+            Carve through packed snow, avoid slick ice patches, and manage your traction through 3 laps.
+          </p>
+          <ul class="controls-list">
+            <li><strong>W / ↑</strong> Throttle</li>
+            <li><strong>S / ↓</strong> Brake / Reverse</li>
+            <li><strong>A D / ← →</strong> Steer</li>
+            <li><strong>SPACE</strong> Feather Grip (boosts traction in turns)</li>
+          </ul>
+          <button id="start-btn" type="button">START RACE</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
