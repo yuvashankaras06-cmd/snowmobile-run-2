@@ -435,6 +435,26 @@
       ctx.restore();
     }
 
+    // Surface & grip status pill on screen
+    if (state.running) {
+      const v = state.vehicle;
+      const onTrack = isOnTrack(v.x, v.y);
+      const onIce = isOnIce(v.x, v.y);
+      const label = onIce ? "ICE: SLIP!" : (!onTrack ? "LOOSE SNOW: -GRIP" : "COMPACTED: +GRIP");
+      const bg = onIce ? "rgba(220, 38, 38, 0.88)" : (!onTrack ? "rgba(217, 119, 6, 0.88)" : "rgba(22, 163, 74, 0.88)");
+      ctx.save();
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(W - 190, 14, 174, 28, 7);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, W - 103, 28);
+      ctx.restore();
+    }
+
     // Interactive traction gates (distinct idle, selected, completed states)
     for (const gate of tractionGates) {
       ctx.save();
