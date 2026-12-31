@@ -121,10 +121,12 @@
     vx: -8 + Math.random() * 16
   }));
 
-  // Separate Level 2 constraint: dual targets required + tighter precision traction drain
+  // Separate Level 2 constraint: dual targets required + tuned medium precision limits
   const level2Constraint = {
     requireDualTargets: true,
-    precisionGripPenalty: 1.35
+    precisionGripPenalty: 1.25,
+    hazardTractionDrop: 14,
+    hazardSpeedScale: 0.45
   };
 
   // Dynamic hazards & dual simultaneous targets for Level 2
@@ -361,9 +363,9 @@
         h.x = h.baseX + Math.sin(state.elapsed * h.speed + h.phase) * h.dx;
         h.y = h.baseY + Math.sin(state.elapsed * h.speed + h.phase) * h.dy;
         if (circleIntersectsSprite(h.x, h.y, h.r, v.x, v.y)) {
-          v.vx *= 0.4;
-          v.vy *= 0.4;
-          v.traction = Math.max(12, v.traction - 18 * dt * 10);
+          v.vx *= level2Constraint.hazardSpeedScale;
+          v.vy *= level2Constraint.hazardSpeedScale;
+          v.traction = Math.max(12, v.traction - level2Constraint.hazardTractionDrop * dt * 10);
         }
       }
       for (const t of dualTargets) {
