@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
 
   const startBtn = document.getElementById("start-btn");
+  const retryBtn = document.getElementById("retry-btn");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
   const overlayDesc = document.getElementById("overlay-desc");
@@ -16,6 +17,31 @@
   const H = canvas.height;
   const TOTAL_LAPS = 3;
 
+  function getCanvasPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
+    };
+  }
+
+  const pointer = { active: false, x: W / 2, y: H / 2 };
+  canvas.addEventListener("pointerdown", (e) => {
+    const pt = getCanvasPoint(e.clientX, e.clientY);
+    pointer.active = true;
+    pointer.x = pt.x;
+    pointer.y = pt.y;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointer.active) return;
+    const pt = getCanvasPoint(e.clientX, e.clientY);
+    pointer.x = pt.x;
+    pointer.y = pt.y;
+  });
+  window.addEventListener("pointerup", () => {
+    pointer.active = false;
+  });
+
   const keys = new Set();
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
@@ -27,24 +53,24 @@
     keys.delete(e.key.toLowerCase());
   });
 
-  // Single-screen closed circuit waypoints
+  // Single-screen closed circuit waypoints (960x540)
   const trackPoints = [
-    { x: 180, y: 120 },
-    { x: 480, y: 95 },
-    { x: 780, y: 130 },
-    { x: 845, y: 290 },
-    { x: 760, y: 465 },
-    { x: 480, y: 490 },
-    { x: 195, y: 455 },
-    { x: 115, y: 290 }
+    { x: 180, y: 112 },
+    { x: 480, y: 90 },
+    { x: 780, y: 120 },
+    { x: 845, y: 270 },
+    { x: 760, y: 430 },
+    { x: 480, y: 455 },
+    { x: 195, y: 420 },
+    { x: 115, y: 270 }
   ];
 
   // Slick ice patches on the track
   const icePatches = [
-    { x: 480, y: 98, r: 42 },
-    { x: 825, y: 290, r: 46 },
-    { x: 470, y: 488, r: 44 },
-    { x: 130, y: 290, r: 38 }
+    { x: 480, y: 92, r: 40 },
+    { x: 825, y: 270, r: 44 },
+    { x: 470, y: 453, r: 42 },
+    { x: 130, y: 270, r: 36 }
   ];
 
   // Snowflakes for atmosphere
@@ -94,6 +120,7 @@
   }
 
   startBtn.addEventListener("click", resetGame);
+  retryBtn.addEventListener("click", resetGame);
 
   function distToSegment(px, py, ax, ay, bx, by) {
     const dx = bx - ax;

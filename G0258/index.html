@@ -30,7 +30,7 @@
     </header>
 
     <div class="canvas-wrap">
-      <canvas id="game-canvas" width="960" height="580"></canvas>
+      <canvas id="game-canvas" width="960" height="540"></canvas>
 
       <div id="overlay" class="overlay">
         <div class="overlay-card">
@@ -39,16 +39,17 @@
           <p id="overlay-desc" class="desc">
             Carve through packed snow, avoid slick ice patches, and manage your traction through 3 laps.
           </p>
-          <ul class="controls-list">
-            <li><strong>W / ↑</strong> Throttle</li>
-            <li><strong>S / ↓</strong> Brake / Reverse</li>
-            <li><strong>A D / ← →</strong> Steer</li>
-            <li><strong>SPACE</strong> Feather Grip (boosts traction in turns)</li>
-          </ul>
           <button id="start-btn" type="button">START RACE</button>
         </div>
       </div>
     </div>
+
+    <footer class="bottom-bar">
+      <p class="instructions">
+        <strong>Controls:</strong> W/↑ Throttle • S/↓ Brake • A/D or ←/→ Steer • Space Feather Grip • Click/Drag Steer toward pointer
+      </p>
+      <button id="retry-btn" type="button" class="retry-btn">RETRY</button>
+    </footer>
   </main>
 
   <script src="game.js"></script>
