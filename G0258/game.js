@@ -245,7 +245,11 @@
     startLevel(state.level);
   }
 
-  startBtn.addEventListener("click", () => { ensureAudio(); startLevel(state.level); });
+  startBtn.addEventListener("click", () => {
+    ensureAudio();
+    if (startBtn.textContent === "PLAY AGAIN") startLevel(1);
+    else startLevel(state.level);
+  });
   nextBtn.addEventListener("click", () => { ensureAudio(); startLevel(2); });
   retryBtn.addEventListener("click", () => { ensureAudio(); resetGame(); });
 
@@ -445,7 +449,7 @@
           if (dualOk) {
             overlayTitle.textContent = state.level === 1 ? "LEVEL 1 COMPLETE!" : "LEVEL 2 COMPLETE!";
             overlayDesc.textContent = `Finished 3 laps in ${state.elapsed.toFixed(1)}s. Ready for another run?`;
-            startBtn.textContent = "RACE AGAIN";
+            startBtn.textContent = "PLAY AGAIN";
             if (state.level === 1) nextBtn.classList.remove("hidden");
             else nextBtn.classList.add("hidden");
             playCue("complete");
