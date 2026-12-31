@@ -65,7 +65,15 @@
     { x: 115, y: 270 }
   ];
 
-  // Slick ice patches on the track
+  // Static obstacles (trees & boulders)
+  const staticObstacles = [
+    { x: 330, y: 102, r: 16, type: "pine", step: 1 },
+    { x: 640, y: 108, r: 16, type: "rock", step: 2 },
+    { x: 805, y: 375, r: 17, type: "pine", step: 2 },
+    { x: 340, y: 440, r: 16, type: "rock", step: 2 }
+  ];
+
+  // Slick ice patches on the track (active in step 2)
   const icePatches = [
     { x: 480, y: 92, r: 40 },
     { x: 825, y: 270, r: 44 },
@@ -88,11 +96,12 @@
     elapsed: 0,
     lap: 1,
     nextCheckpoint: 1,
+    step1Done: false,
     lastTime: 0,
     tracks: [],
     vehicle: {
       x: 180,
-      y: 120,
+      y: 112,
       vx: 0,
       vy: 0,
       angle: 0,
@@ -106,6 +115,7 @@
     state.elapsed = 0;
     state.lap = 1;
     state.nextCheckpoint = 1;
+    state.step1Done = false;
     state.tracks = [];
     state.vehicle = {
       x: trackPoints[0].x,
@@ -144,6 +154,7 @@
   }
 
   function isOnIce(x, y) {
+    if (!state.step1Done) return false;
     return icePatches.some((p) => Math.hypot(x - p.x, y - p.y) <= p.r);
   }
 
@@ -212,6 +223,29 @@
     v.x = Math.max(24, Math.min(W - 24, v.x + v.vx * dt));
     v.y = Math.max(24, Math.min(H - 24, v.y + v.vy * dt));
 
+    // Step 1 completion: pass the first pine obstacle
+    if (!state.step1Done && v.x > 365) {
+      state.step1Done = true;
+    }
+
+    // Static obstacle collision (only active obstacles)
+    for (const obs of staticObstacles) {
+      if (obs.step === 2 && !state.step1Done) continue;
+      const dx = v.x - obs.x;
+      const dy = v.y - obs.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = obs.r + 13;
+      if (dist < minDist && dist > 0.001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        v.x = obs.x + nx * minDist;
+        v.y = obs.y + ny * minDist;
+        v.vx *= 0.45;
+        v.vy *= 0.45;
+        v.traction = Math.max(12, v.traction - 14);
+      }
+    }
+
     // Leave snow tread marks
     if (speed > 25) {
       state.tracks.push({ x: v.x, y: v.y, alpha: 0.45 });
@@ -251,9 +285,23 @@
   }
 
   function drawTrack() {
-    // Deep snow background
-    ctx.fillStyle = "#d9ecfa";
+    // Low-contrast background snowfield & distant ridge
+    ctx.fillStyle = "#cfe4f5";
     ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#bdd6ea";
+    ctx.beginPath();
+    ctx.moveTo(0, 70);
+    ctx.lineTo(140, 32);
+    ctx.lineTo(290, 58);
+    ctx.lineTo(470, 24);
+    ctx.lineTo(660, 54);
+    ctx.lineTo(830, 28);
+    ctx.lineTo(W, 60);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
 
     // Outer snow banks
     ctx.lineCap = "round";
@@ -261,31 +309,82 @@
     ctx.beginPath();
     trackPoints.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
-    ctx.strokeStyle = "#b7d6ee";
+    ctx.strokeStyle = "#94b8d8";
     ctx.lineWidth = 118;
     ctx.stroke();
 
-    // Packed snow racing surface
-    ctx.strokeStyle = "#f4f9ff";
+    // High-contrast packed snow racing surface
+    ctx.strokeStyle = "#f8fbff";
     ctx.lineWidth = 96;
     ctx.stroke();
 
     // Centerline guide
     ctx.setLineDash([14, 16]);
-    ctx.strokeStyle = "rgba(100, 150, 195, 0.35)";
+    ctx.strokeStyle = "rgba(71, 115, 158, 0.35)";
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Ice patches
+    // Ice patches (muted while inactive in step 1, vivid in step 2)
     for (const p of icePatches) {
       const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r);
-      grad.addColorStop(0, "rgba(125, 211, 252, 0.72)");
-      grad.addColorStop(1, "rgba(186, 230, 253, 0.25)");
+      if (state.step1Done) {
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.8)");
+        grad.addColorStop(1, "rgba(186, 230, 253, 0.3)");
+      } else {
+        grad.addColorStop(0, "rgba(148, 163, 184, 0.25)");
+        grad.addColorStop(1, "rgba(203, 213, 225, 0.1)");
+      }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Static obstacles (high-contrast when active, faded when inactive)
+    for (const obs of staticObstacles) {
+      const active = obs.step === 1 || state.step1Done;
+      ctx.save();
+      ctx.globalAlpha = active ? 1 : 0.28;
+      ctx.translate(obs.x, obs.y);
+      if (obs.type === "pine") {
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(0, 3, obs.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#166534";
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath();
+        ctx.arc(-3, -3, obs.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0, 2, obs.r + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // First-interaction hint (removed after step 1 succeeds)
+    if (state.running && !state.step1Done) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+      ctx.beginPath();
+      ctx.roundRect(195, 34, 300, 32, 8);
+      ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "600 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Hold W / ↑ & steer past the pine!", 345, 55);
+      ctx.restore();
     }
 
     // Start/finish line
