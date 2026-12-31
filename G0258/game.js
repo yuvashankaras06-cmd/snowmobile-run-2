@@ -25,12 +25,27 @@
     };
   }
 
+  // Interactive traction gates with position, shape, state, and resetValue
+  const tractionGates = [
+    { x: 260, y: 108, shape: { kind: "circle", r: 22 }, state: "idle", resetValue: { x: 260, y: 108, state: "idle" } },
+    { x: 620, y: 105, shape: { kind: "circle", r: 22 }, state: "idle", resetValue: { x: 620, y: 105, state: "idle" } },
+    { x: 830, y: 205, shape: { kind: "circle", r: 22 }, state: "idle", resetValue: { x: 830, y: 205, state: "idle" } },
+    { x: 610, y: 472, shape: { kind: "circle", r: 22 }, state: "idle", resetValue: { x: 610, y: 472, state: "idle" } },
+    { x: 145, y: 350, shape: { kind: "circle", r: 22 }, state: "idle", resetValue: { x: 145, y: 350, state: "idle" } }
+  ];
+
   const pointer = { active: false, x: W / 2, y: H / 2 };
   canvas.addEventListener("pointerdown", (e) => {
     const pt = getCanvasPoint(e.clientX, e.clientY);
     pointer.active = true;
     pointer.x = pt.x;
     pointer.y = pt.y;
+    for (const gate of tractionGates) {
+      if (gate.state === "completed") continue;
+      if (Math.hypot(pt.x - gate.x, pt.y - gate.y) <= gate.shape.r + 8) {
+        gate.state = gate.state === "selected" ? "idle" : "selected";
+      }
+    }
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!pointer.active) return;
@@ -117,6 +132,11 @@
     state.nextCheckpoint = 1;
     state.step1Done = false;
     state.tracks = [];
+    for (const gate of tractionGates) {
+      gate.x = gate.resetValue.x;
+      gate.y = gate.resetValue.y;
+      gate.state = gate.resetValue.state;
+    }
     state.vehicle = {
       x: trackPoints[0].x,
       y: trackPoints[0].y,
@@ -255,6 +275,14 @@
       t.alpha *= Math.pow(0.985, dt * 60);
     }
 
+    // Interactive traction gates: idle -> completed (+traction)
+    for (const gate of tractionGates) {
+      if (gate.state !== "completed" && Math.hypot(v.x - gate.x, v.y - gate.y) <= gate.shape.r + 12) {
+        gate.state = "completed";
+        v.traction = Math.min(100, v.traction + 22);
+      }
+    }
+
     // Checkpoints & lap progression
     const cp = trackPoints[state.nextCheckpoint];
     if (Math.hypot(v.x - cp.x, v.y - cp.y) < 64) {
@@ -384,6 +412,36 @@
       ctx.font = "600 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Hold W / ↑ & steer past the pine!", 345, 55);
+      ctx.restore();
+    }
+
+    // Interactive traction gates (distinct idle, selected, completed states)
+    for (const gate of tractionGates) {
+      ctx.save();
+      ctx.translate(gate.x, gate.y);
+      if (gate.state === "idle") {
+        ctx.strokeStyle = "#0284c7";
+        ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+        ctx.lineWidth = 3;
+      } else if (gate.state === "selected") {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.fillStyle = "rgba(251, 191, 36, 0.35)";
+        ctx.lineWidth = 4;
+      } else {
+        ctx.strokeStyle = "#16a34a";
+        ctx.fillStyle = "rgba(74, 222, 128, 0.28)";
+        ctx.lineWidth = 3;
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, gate.shape.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = gate.state === "completed" ? "#15803d" : "#0f172a";
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(gate.state === "completed" ? "OK" : "+GRIP", 0, 0);
       ctx.restore();
     }
 
