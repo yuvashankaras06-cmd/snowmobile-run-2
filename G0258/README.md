@@ -30,3 +30,12 @@ Single-screen 2D HTML5 Canvas snowmobile racing game focused on managing tractio
 | **Boundary & Failure Cases** | Off-track loose snow (`minD > 54`), `traction <= 12`, Lap 3 finish missing `T-A` or `T-B` | Verified in `game.js` (`LOOSE SNOW: -GRIP`, `TRACTION LOST!`, `LEVEL 2 FAILED!` with exact reason). |
 | **Three Restarts** | `RETRY` button, `R` key, and `PLAY AGAIN` | Verified in `game.js` (`startLevel(state.level)` resets current stage; `PLAY AGAIN` calls `startLevel(1)`; single `requestAnimationFrame(loop)`). |
 | **Live Browser Execution** | Interactive playtest in Chrome DevTools | **Unrun in this environment** (`chrome_devtools` MCP server and `python`/`npx` unavailable). |
+
+## Static Release Notes
+- **Playable Objective**: Methodically race through snow while managing traction in *Snowmobile Run* across Level 1 (2-step tutorial) and Level 2 (dual simultaneous targets + dynamic hazards).
+- **Relative Paths**: `index.html` loads `style.css` and `game.js` via relative paths with no external dependencies or debug overlays.
+- **Winning Steps**:
+  - **Level 1**: Click **START RACE**, steer past the first pine (`x > 365`) to activate Step 2, complete 3 laps while keeping traction above `12%`, then click **NEXT LEVEL**.
+  - **Level 2**: Hit both `T-A` and `T-B` (`TARGETS A & B: SYNCED`), avoid dynamic hazards, and complete 3 laps.
+- **AI Assistance & Team Changes**: Built iteratively with Antigravity AI across setup, 960×540 canvas layout, 2D scene art, interactive gates, unified keyboard/pointer controls, Level 1 & Level 2 rules, motion/Web Audio feedback, and regression/release checks.
+- **Open Issues**: Live browser playtesting in Chrome DevTools remains unrun in this environment.
