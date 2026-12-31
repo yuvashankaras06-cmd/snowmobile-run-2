@@ -69,6 +69,10 @@
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
       e.preventDefault();
     }
+    if (e.key.toLowerCase() === "r") {
+      resetGame();
+      return;
+    }
     keys.add(e.key.toLowerCase());
   });
   window.addEventListener("keyup", (e) => {
@@ -242,6 +246,17 @@
     if (feather && speed > 30) tractionDelta += 26 * dt;
 
     v.traction = Math.max(12, Math.min(100, v.traction + tractionDelta));
+
+    if (v.traction <= 12) {
+      state.running = false;
+      state.finished = true;
+      overlayTitle.textContent = "TRACTION LOST!";
+      overlayDesc.textContent = "Spun out in deep snow (traction hit 12%). Press R or Retry to reset.";
+      startBtn.textContent = "RETRY";
+      overlay.classList.remove("hidden");
+      updateHud();
+      return;
+    }
 
     const gripFactor = v.traction / 100;
     const turnRate = (2.1 + 1.1 * gripFactor) * (speed > 15 ? 1 : 0.45);
